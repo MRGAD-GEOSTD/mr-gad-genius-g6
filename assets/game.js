@@ -11,8 +11,8 @@
     introNote: 'رحلة تفاعلية في منهج الدراسات الاجتماعية للصف السادس الابتدائي: ١٢ محطة في أماكن حقيقية على خريطة الوطن العربي، امتحان شامل، وشهادة باسم الطالب.',
     metaDesc: '', cover: 'assets/cover.jpg',
     certLine: 'لعبة عباقرة الدراسات مع مستر جاد  —  الصف السادس الابتدائي',
-    siteUrl: 'mrgad-geostd.github.io/mr-gad-genius-g4',
-    storageKey: 'mrGadGeniusG4_v1'
+    siteUrl: 'mrgad-geostd.github.io/mr-gad-genius-g6',
+    storageKey: 'mrGadGeniusG6_v1'
   }, window.GAME_CONFIG || {});
   const STORE = CFG.storageKey;
   const $ = (s, r) => (r || document).querySelector(s);
@@ -1200,11 +1200,11 @@
     const exRaw = S.exam || { score: 0, total: G.exam.length, grade: '—' };
   const bestScore = Math.max(exRaw.score || 0, exRaw.best || 0);
   const ex = { score: bestScore, total: exRaw.total || G.exam.length, grade: exRaw.grade || '—' };
-    return 'السلام عليكم مستر جاد \nأنا ' + S.name + ' من الصف الرابع الابتدائي.\n' +
+    return 'السلام عليكم مستر جاد \nأنا ' + S.name + ' من ' + CFG.gradeFull + '.\n' +
       'خلصت لعبة «عباقرة الدراسات» \n' +
       'النجوم: ' + totalStars() + ' من ' + MAX_STARS + '\n' +
       'الامتحان الشامل: ' + ex.score + ' من ' + ex.total + ' — ' + ex.grade + '\n' +
-      'اللعبة: https://mrgad-geostd.github.io/mr-gad-genius-g4/';
+      'اللعبة: https://' + CFG.siteUrl + '/';
   }
   $('#btn-download') && $('#btn-download').addEventListener('click', () => {
     sfx.tap();
@@ -1226,9 +1226,9 @@
   $('#btn-share') && $('#btn-share').addEventListener('click', async () => {
     sfx.tap();
     const cv = $('#cert-canvas');
-    const text = 'أنا ' + S.name + ' وخلصت لعبة «عباقرة الدراسات مع مستر جاد»!  ' + totalStars() + ' نجمة ونتيجة الامتحان ' +
+    const text = 'أنا ' + S.name + ' من ' + CFG.gradeFull + ' وخلصت لعبة «عباقرة الدراسات مع مستر جاد»!  ' + totalStars() + ' نجمة ونتيجة الامتحان ' +
       (S.exam ? S.exam.score + '/' + S.exam.total : '—') + '. العبوا معايا:';
-    const url = 'https://mrgad-geostd.github.io/mr-gad-genius-g4/';
+    const url = 'https://' + CFG.siteUrl + '/';
     try {
       const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
       const file = new File([blob], 'شهادة-عباقرة-الدراسات.png', { type: 'image/png' });
