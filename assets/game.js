@@ -1147,12 +1147,15 @@
     /* النجوم */
     ctx.fillStyle = '#8a6b00'; ctx.font = '700 25px Cairo, sans-serif';
     ctx.fillText('نجوم المراحل', W / 2, 718);
+    /* الشبكة بتتولّد من MAX_STARS نفسه — مفيش ولا خانة زيادة، والصفوف بتترص من اليمين للشمال */
     const stars = totalStars(), perRow = 14, gap = 44, r = 12;
-    for (let row = 0; row < 3; row++) {
-      const rowStars = Math.min(perRow, Math.max(0, stars - row * perRow));
+    const rows = Math.ceil(MAX_STARS / perRow);
+    for (let row = 0; row < rows; row++) {
+      const inRow = Math.min(perRow, MAX_STARS - row * perRow);
+      const rowStars = Math.min(inRow, Math.max(0, stars - row * perRow));
       const y = 750 + row * 30;
-      const startX = W / 2 + ((perRow - 1) * gap) / 2;
-      for (let i = 0; i < perRow; i++) drawStar(ctx, startX - i * gap, y, r, i < rowStars ? '#D4AC0D' : '#e8dcc0');
+      const startX = W / 2 + ((inRow - 1) * gap) / 2;
+      for (let i = 0; i < inRow; i++) drawStar(ctx, startX - i * gap, y, r, i < rowStars ? '#D4AC0D' : '#e8dcc0');
     }
 
     /* الختم */
