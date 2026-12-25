@@ -408,7 +408,8 @@
     });
     Object.keys(MAP_PINS).forEach(function (k) {
       const p = mdXY(MAP_PINS[k][0], MAP_PINS[k][1]);
-      obst.push([p[0] - 17, p[1] - 17, p[0] + 17, p[1] + 30]);
+      obst.push([p[0] - 18, p[1] - 18, p[0] + 18, p[1] + 18]);       /* دايرة الدبوس */
+      obst.push([p[0] - 34, p[1] + 18, p[0] + 34, p[1] + 34]);       /* اسم الممر تحته */
     });
     const hx = mdXY(35.0, 32.15);
     obst.push([hx[0] - 12, hx[1] - 12, hx[0] + 12, hx[1] + 12]);
@@ -417,7 +418,7 @@
     const placed = [];
     ST_LAYOUT = pts.map(function (pl, idx) {
       const t = mdXY(pl[0], pl[1]);
-      const bw = idx === pts.length - 1 ? 58 : 40, bh = idx === pts.length - 1 ? 64 : 46;
+      const bw = idx === pts.length - 1 ? 60 : 44, bh = idx === pts.length - 1 ? 66 : 52;
       let best = null;
       for (let r = 0; r <= 190 && !best; r += 5) {
         const angs = r === 0 ? [0] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map(function (i) { return i * Math.PI / 8; });
