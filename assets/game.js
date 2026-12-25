@@ -686,41 +686,42 @@
     'قناة السويس': [32.55, 30.4]
   };
   const MAP_ORDER = ['مضيق هرمز', 'مضيق باب المندب', 'مضيق جبل طارق', 'قناة السويس'];
-  /* تسميات مضبوطة يدويًا للدول الصغيرة */
-  const LABEL_FIX = {
-    LBN: [34.9, 34.85, 9.5], PAL: [35.0, 30.9, 9.5], JOR: [37.8, 30.9, 9.5], SYR: [39.8, 35.3, 10],
-    KWT: [46.1, 30.35, 9], QAT: [51.8, 24.2, 9], BHR: [51.3, 27.2, 9], ARE: [55.3, 22.9, 10],
-    DJI: [42.1, 12.2, 8.5], EGY: [28.5, 26.8, 11], SDN: [29.4, 15.2, 10.5], IRQ: [43.3, 33.3, 10.5],
-    OMN: [56.5, 21.3, 10], SAU: [44.6, 23.2, 12], DZA: [2.8, 28.4, 12], LBY: [17.6, 27.4, 11.5],
-    MAR: [-6.4, 31.6, 10.5], TUN: [9.5, 34.1, 9.5], MRT: [-10.4, 19.6, 10], SOM: [46.4, 6.4, 10.5],
-    COM: [43.3, -11.6, 8.5], YEM: [46.8, 15.4, 10]
-  };
   const HEART_D = 'M12 21s-7.2-4.7-9.5-9.2C.7 8.2 2.4 4.6 5.9 4.6c2.1 0 3.4 1.1 4.1 2.3.7-1.2 2-2.3 4.1-2.3 3.5 0 5.2 3.6 3.4 7.2C15.2 16.3 12 21 12 21z';
 
-  function mapText(lon, lat, txt, size, fill, rot) {
-    const p = mdXY(lon, lat);
-    return '<text x="' + p[0].toFixed(1) + '" y="' + p[1].toFixed(1) + '" text-anchor="middle" font-size="' + size +
-      '" font-weight="800" fill="' + fill + '" font-family="Cairo,sans-serif" class="map-lbl"' +
-      (rot ? ' transform="rotate(' + rot + ' ' + p[0].toFixed(1) + ' ' + p[1].toFixed(1) + ')"' : '') + '>' + txt + '</text>';
+  function mapLabels() {
+    var lines = '', text = '';
+    (MD.labels || []).forEach(function (l) {
+      var col = l.kind === 'sea' ? '#0d4a63' : (l.kind === 'near' ? '#8b959b' : (l.kind === 'pal' ? '#1f5d2f' : '#12364f'));
+      if (l.lead && Math.hypot(l.lead[2] - l.lead[0], l.lead[3] - l.lead[1]) > 6) {
+        lines += '<line x1="' + l.lead[0] + '" y1="' + l.lead[1] + '" x2="' + l.lead[2] + '" y2="' + l.lead[3] + '" stroke="' + col +
+          '" stroke-width=".9" stroke-dasharray="2.6 2.6" opacity=".9"/>' +
+          '<circle cx="' + l.lead[2] + '" cy="' + l.lead[3] + '" r="1.8" fill="' + col + '"/>';
+      }
+      text += '<text x="' + l.x + '" y="' + l.y + '" text-anchor="middle" dominant-baseline="middle" font-size="' + l.size +
+        '" font-weight="800" fill="' + col + '" stroke="#ffffff" stroke-width="2.8" paint-order="stroke" stroke-linejoin="round" ' +
+        'font-family="Cairo,sans-serif" class="map-lbl">' + l.t + '</text>';
+    });
+    return lines + text;
   }
 
-  function mapLabels() {
-    let out = '';
-    MD.labels.forEach(function (l) {
-      if (!l.arab) return;
-      const fx = LABEL_FIX[l.id];
-      out += mapText(fx ? fx[0] : l.lon, fx ? fx[1] : l.lat, l.name, fx ? fx[2] : 10.5, '#12364f');
+  /* لوحة تكبير الدلتا وفرعي النيل — في المحيط الأطلسي أسفل الخريطة، مش فوق أي دولة */
+  function deltaInset() {
+    var D = MD.delta;
+    if (!D) return '';
+    var s = '<g class="delta-in">';
+    s += '<rect x="' + D.x + '" y="' + D.y + '" width="' + D.w + '" height="' + D.h + '" rx="10" fill="#cfe9f4" stroke="#12364f" stroke-width="2"/>';
+    s += '<path d="' + D.land + '" fill="#F6E7C6" stroke="#9c7c3e" stroke-width="1" transform="translate(' + D.x + ',' + D.y + ')"/>';
+    (D.lines || []).forEach(function (l) {
+      s += '<path d="' + l.d + '" fill="none" stroke="' + (l.canal ? '#1f6fa8' : '#2b7dbb') + '" stroke-width="' + (l.canal ? 2.0 : 2.6) + '"' +
+        (l.canal ? ' stroke-dasharray="4 2.5"' : '') + ' stroke-linecap="round" stroke-linejoin="round" transform="translate(' + D.x + ',' + D.y + ')"/>';
     });
-    [['تركيا', 33.2, 38.4], ['إيران', 54.6, 32.4], ['إثيوبيا', 39.4, 8.6]].forEach(function (n) {
-      out += mapText(n[1], n[2], n[0], 9.5, '#8b959b');
+    (D.labels || []).forEach(function (l) {
+      s += '<text x="' + (D.x + l.x) + '" y="' + (D.y + l.y) + '" text-anchor="middle" font-size="' + l.size +
+        '" font-weight="800" fill="#12364f" stroke="#ffffff" stroke-width="2.2" paint-order="stroke" stroke-linejoin="round" font-family="Cairo,sans-serif">' + l.t + '</text>';
     });
-    out += mapText(17.5, 35.2, 'البحر المتوسط', 12, '#0d4a63');
-    out += mapText(37.6, 19.4, 'البحر الأحمر', 11, '#0d4a63', -70);
-    out += mapText(51.2, 27.8, 'الخليج العربي', 10.5, '#0d4a63');
-    out += mapText(58.5, 14.0, 'بحر العرب', 11, '#0d4a63');
-    out += mapText(-15.0, 26.0, 'المحيط الأطلسي', 11, '#0d4a63', -74);
-    out += mapText(48.0, 1.5, 'المحيط الهندي', 11, '#0d4a63');
-    return out;
+    if (D.cairo) s += '<circle cx="' + (D.x + D.cairo[0]) + '" cy="' + (D.y + D.cairo[1]) + '" r="2.6" fill="#c0392b"/>';
+    s += '<text x="' + (D.x + D.w / 2) + '" y="' + (D.y + D.h - 8) + '" text-anchor="middle" font-size="8.2" font-weight="800" fill="#12364f" stroke="#ffffff" stroke-width="2.2" paint-order="stroke" stroke-linejoin="round" font-family="Cairo,sans-serif">لوحة تكبير: الدلتا وفرعا النيل</text>';
+    return s + '</g>';
   }
 
   function palestineHeart() {
@@ -738,9 +739,10 @@
     });
     const pal = MD.countries.filter(function (c) { return c.id === 'PAL'; })[0];
     if (pal) s += '<path d="' + pal.d + '" fill="#8FC98F" stroke="#2f7d43" stroke-width="1.6"/>';
+    (MD.lakes || []).forEach(function (d) { s += '<path d="' + d + '" fill="#8fd0f2" stroke="#2b7dbb" stroke-width="4.5" stroke-linejoin="round"/>'; });
     (MD.nile || []).forEach(function (d) { s += '<path d="' + d + '" fill="none" stroke="#2b7dbb" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'; });
     (MD.canal || []).forEach(function (d) { s += '<path d="' + d + '" fill="none" stroke="#1f6fa8" stroke-width="2.2" stroke-dasharray="5 3"/>'; });
-    s += mapLabels() + palestineHeart();
+    s += mapLabels() + palestineHeart() + deltaInset();
 
     if (withPins !== false) {
       s += MAP_ORDER.map(function (name, i) {
@@ -748,11 +750,14 @@
         const on = highlight === name;
         return (on ? '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="20" fill="rgba(212,172,13,.35)"><animate attributeName="r" values="15;23;15" dur="1.7s" repeatCount="indefinite"/></circle>' : '') +
           '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="11" fill="' + (on ? '#D4AC0D' : '#ffffff') + '" stroke="#12364f" stroke-width="2.2"/>' +
-          '<text x="' + p[0].toFixed(1) + '" y="' + (p[1] + 4).toFixed(1) + '" text-anchor="middle" font-size="11.5" font-weight="800" fill="' + (on ? '#3b2f00' : '#12364f') + '" font-family="Cairo,sans-serif">' + ar(i + 1) + '</text>';
+          '<text x="' + p[0].toFixed(1) + '" y="' + (p[1] + 4).toFixed(1) + '" text-anchor="middle" font-size="11.5" font-weight="800" fill="' + (on ? '#3b2f00' : '#12364f') + '" font-family="Cairo,sans-serif">' + ar(i + 1) + '</text>' +
+          '<text x="' + p[0].toFixed(1) + '" y="' + (p[1] + 24).toFixed(1) + '" text-anchor="middle" font-size="8.4" font-weight="800" fill="#12364f" stroke="#ffffff" stroke-width="2.4" paint-order="stroke" stroke-linejoin="round" font-family="Cairo,sans-serif">' + name.replace('مضيق ', '') + '</text>';
       }).join('');
     }
     return s + (extra || '') + '</svg>';
   }
+
+  window.__arabMapSVG = arabMapSVG;
 
   function renderMapQ(q, area) {
     const opts = shuffle((q.o || []).map(function (t) { return { t: t, ok: t === q.a }; }));

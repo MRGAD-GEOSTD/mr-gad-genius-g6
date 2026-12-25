@@ -4,14 +4,14 @@
 import json, math, sys
 
 R = 6378137.0
-LON0, LON1 = -18.6, 60.6
+LON0, LON1 = -19.4, 63.0
 LAT0, LAT1 = -13.6, 38.8
 W = 1000.0
 TOL = 700.0          # تبسيط المسار بالمتر
 ARAB = ['MAR','DZA','TUN','LBY','EGY','SDN','MRT','SOM','DJI','COM','SAU','YEM','OMN','ARE',
         'QAT','BHR','KWT','IRQ','SYR','JOR','LBN','PSE','PSX','ISR']
 NAMES = {
- 'MAR':'المغرب','DZA':'الجزائر','TUN':'تونس','LBY':'ليبيا','EGY':'مصر','SDN':'السودان',
+ 'SDS':'جنوب السودان','MAR':'المغرب','DZA':'الجزائر','TUN':'تونس','LBY':'ليبيا','EGY':'مصر','SDN':'السودان',
  'MRT':'موريتانيا','SOM':'الصومال','DJI':'جيبوتي','COM':'جزر القمر','SAU':'السعودية','YEM':'اليمن',
  'OMN':'عُمان','ARE':'الإمارات','QAT':'قطر','BHR':'البحرين','KWT':'الكويت','IRQ':'العراق',
  'SYR':'سوريا','JOR':'الأردن','LBN':'لبنان','PSE':'فلسطين','PSX':'فلسطين','ISR':'فلسطين',
@@ -108,6 +108,81 @@ def path_of(geom, tol_m, min_area_px=0.0):
         out.append(d + 'Z')
     return ''.join(out)
 
+
+def _clip_poly(pts, x0, y0, x1, y1):
+    def clip(poly, edge):
+        out = []
+        for i in range(len(poly)):
+            a, b = poly[i], poly[(i + 1) % len(poly)]
+            ina = edge(a) >= 0
+            inb = edge(b) >= 0
+            if ina:
+                out.append(a)
+            if ina != inb:
+                t = edge(a) / (edge(a) - edge(b))
+                out.append((a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])))
+        return out
+    poly = list(pts)
+    for e in (lambda p: p[0] - x0, lambda p: x1 - p[0], lambda p: p[1] - y0, lambda p: y1 - p[1]):
+        if not poly:
+            return []
+        poly = clip(poly, e)
+    return poly
+
+def _clip_line(pts, x0, y0, x1, y1):
+    runs, cur = [], []
+    for i, p in enumerate(pts):
+        inside = x0 <= p[0] <= x1 and y0 <= p[1] <= y1
+        if inside:
+            cur.append(p)
+        else:
+            if cur:
+                runs.append(cur); cur = []
+    if cur:
+        runs.append(cur)
+    return [r for r in runs if len(r) > 1]
+
+def delta_inset(x0, y0, w, h, pal_geoms, feats):
+    """لوحة تكبير للدلتا وفرعي النيل — مكانها في المحيط الأطلسي تحت الخريطة، مش فوق أي دولة."""
+    L0, L1, B0, B1 = 29.2, 33.7, 29.35, 32.05
+    MX0, MYB = merc(L0, B0)
+    MX1, MYT = merc(L1, B1)
+    def uv(lon, lat):
+        x, y = merc(lon, lat)
+        return ((x - MX0) / (MX1 - MX0) * w, (MYT - y) / (MYT - MYB) * h)
+    land = []
+    for f in feats.get('EGY', []):
+        for r in rings(f['geometry']):
+            pts = [uv(p[0], p[1]) for p in r]
+            c = _clip_poly(pts, 0, 0, w, h)
+            if len(c) > 3:
+                land.append('M' + 'L'.join('%.1f %.1f' % (q[0], q[1]) for q in c) + 'Z')
+    riv = json.load(open('/tmp/rivers.json'))
+    nl = []
+    for f in riv['features']:
+        nm = (f['properties'].get('name_en') or '')
+        if not (('Nile' in nm) or ('Damietta' in nm) or ('Rosetta' in nm) or ('Suez' in nm)):
+            continue
+        g = f['geometry']
+        segs = g['coordinates'] if g['type'] == 'MultiLineString' else [g['coordinates']]
+        for sg in segs:
+            pts = [uv(p[0], p[1]) for p in sg]
+            for run in _clip_line(pts, 0, 0, w, h):
+                nl.append({'d': 'M' + 'L'.join('%.1f %.1f' % (q[0], q[1]) for q in run),
+                           'canal': 'Suez' in nm})
+    def lp(lo, la):
+        a, b = uv(lo, la)
+        return round(a, 1), round(b, 1)
+    labs = []
+    for t, lo, la, sz in [('البحر المتوسط', 31.35, 31.94, 8.2), ('فرع رشيد', 30.42, 31.22, 7.2),
+                          ('فرع دمياط', 31.62, 31.30, 7.2), ('الدلتا', 31.02, 31.02, 8.6),
+                          ('القاهرة', 31.32, 30.20, 7.6), ('سيناء', 33.25, 30.15, 7.6)]:
+        a, b = lp(lo, la)
+        labs.append({'t': t, 'x': a, 'y': b, 'size': sz})
+    cx, cy = uv(31.24, 30.04)
+    return {'x': x0, 'y': y0, 'w': w, 'h': h, 'land': ''.join(land), 'lines': nl, 'labels': labs,
+            'cairo': [round(cx, 1), round(cy, 1)]}
+
 def main():
     countries = json.load(open('/tmp/ne.json'))
     feats = {}
@@ -162,32 +237,71 @@ def main():
     dp = ''.join(path_of(g, 350, 0.8) for g in pal_geoms)
     out_countries.append({'id': 'PAL', 'name': 'فلسطين', 'd': dp, 'arab': True})
 
-    # نقاط تسمية: مركز أكبر حلقة لكل دولة عربية + الجيران الكبار
+    # ---------- تسميات: كل الدول + البحار، بلا أي تداخل ----------
+    import sys, os
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from labels import place, est_w
+    SEA = [('البحر المتوسط', 17.5, 35.2, 12.5), ('البحر الأحمر', 37.9, 19.6, 11.5),
+           ('الخليج العربي', 51.2, 27.6, 10.5), ('بحر العرب', 58.5, 13.6, 11),
+           ('المحيط الأطلسي', -14.5, 26.0, 11), ('المحيط الهندي', 48.0, 1.0, 11),
+           ('خليج عدن', 46.9, 11.9, 8.2), ('بحر عمان', 60.6, 22.0, 8.6)]
+    NEAR = ('TUR','IRN','ETH','ERI','TCD','NER','MLI','SEN','KEN','UGA','MDG')
+    def px_anchor(g):
+        best, ba = None, 0
+        for r in rings(g):
+            pts0 = [to_px(p[0], p[1]) for p in r]
+            if max(p[0] for p in pts0) < 0 or min(p[0] for p in pts0) > W or max(p[1] for p in pts0) < 0 or min(p[1] for p in pts0) > H:
+                continue
+            a = area(pts0)
+            if a > ba:
+                ba, best = a, r
+        if not best:
+            return None, 0
+        pts = [to_px(p[0], p[1]) for p in best]
+        return (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)), ba
+    PREF = {'QAT': (51.95, 26.0), 'BHR': (50.25, 26.15), 'KWT': (48.9, 28.95), 'LBN': (35.1, 34.35),
+            'DJI': (42.9, 11.55), 'ARE': (54.4, 23.9), 'COM': (43.6, -12.4)}
+    items = []
+    for nm, lo, la, sz in SEA:
+        x, y = to_px(lo, la)
+        items.append({'t': nm, 'ax': x, 'ay': y, 'size': sz, 'prio': 5000, 'kind': 'sea'})
     for a3, fl in feats.items():
         if a3 in ('ISR', 'PSX', 'PSE'):
             continue
-        best, ba = None, 0
-        for f in fl:
-            for r in rings(f['geometry']):
-                a = area(r)
-                if a > ba:
-                    ba, best = a, r
-        if not best:
+        g = fl[0]['geometry']
+        pt, ba = px_anchor(g)
+        if not pt:
             continue
-        lon = sum(p[0] for p in best) / len(best)
-        lat = sum(p[1] for p in best) / len(best)
-        labels.append({'id': a3, 'name': NAMES.get(a3, a3), 'lon': round(lon, 2), 'lat': round(lat, 2),
-                       'arab': a3 in ARAB, 'area': round(ba / 1e6)})
-    # فلسطين
-    best, ba = None, 0
-    for g in pal_geoms:
-        for r in rings(g):
-            a = area(r)
-            if a > ba:
-                ba, best = a, r
-    lon = sum(p[0] for p in best) / len(best)
-    lat = sum(p[1] for p in best) / len(best)
-    labels.append({'id': 'PAL', 'name': 'فلسطين', 'lon': round(lon, 2), 'lat': round(lat, 2), 'arab': True, 'area': round(ba / 1e6)})
+        if a3 in PREF:
+            pt = to_px(PREF[a3][0], PREF[a3][1])
+        arab = a3 in ARAB
+        if (not arab) and (a3 not in NEAR or ba < 200):
+            continue
+        size = 11.5 if arab else 9.5
+        if arab and ba < 4000:
+            size = 9.5
+        items.append({'t': NAMES.get(a3, a3), 'ax': pt[0], 'ay': pt[1], 'size': size,
+                      'prio': (3000 if arab else 1000) + ba / 1000.0, 'kind': 'arab' if arab else 'near'})
+    _best, _ba = None, 0
+    for _g in pal_geoms:
+        for _r in rings(_g):
+            _pts = [to_px(p[0], p[1]) for p in _r]
+            _a = area(_pts)
+            if _a > _ba:
+                _ba, _best = _a, _pts
+    pal_pt = (sum(p[0] for p in _best) / len(_best), sum(p[1] for p in _best) / len(_best))
+    items.append({'t': 'فلسطين', 'ax': pal_pt[0], 'ay': pal_pt[1], 'size': 10, 'prio': 4200, 'kind': 'pal'})
+    # عوائق ثابتة: دبابيس المضايق + قلب فلسطين + لوحة الدلتا
+    obs = []
+    for nm, (lo, la) in {'هرمز': (56.4, 26.6), 'باب المندب': (43.5, 12.6), 'جبل طارق': (-5.6, 35.95), 'السويس': (32.55, 30.4)}.items():
+        x, y = to_px(lo, la)
+        obs.append((x - 40, y - 34, x + 40, y + 40))
+    hx, hy = to_px(35.0, 32.15)
+    obs.append((hx - 12, hy - 12, hx + 12, hy + 12))
+    DELTA_W, DELTA_H, DELTA_X = 250.0, 214.0, 10.0
+    DELTA_Y = H - DELTA_H - 12.0
+    obs.append((DELTA_X - 4, DELTA_Y - 4, DELTA_X + DELTA_W + 4, DELTA_Y + DELTA_H + 18))
+    items = place(items, W, H, obs)
 
     # النيل + قناة السويس
     riv = json.load(open('/tmp/rivers.json'))
@@ -197,7 +311,7 @@ def main():
         nm = (p.get('name_en') or p.get('name') or '')
         if p.get('featurecla') == 'Lake Centerline':
             continue
-        if nm in ('Nile', 'Albert Nile', 'Victoria Nile', 'Blue Nile', 'White Nile', 'Atbara', 'Damietta', 'Rosetta'):
+        if ('Nile' in nm) or ('Atbara' in nm) or ('Damietta' in nm) or ('Rosetta' in nm):
             nile.append(f['geometry'])
         elif nm == 'Suez Canal':
             canal.append(f['geometry'])
@@ -216,12 +330,22 @@ def main():
                 out.append(d)
         return out
 
+    lakes = []
+    try:
+        lk = json.load(open('/tmp/lakes.json'))
+        for f in lk['features']:
+            if (f['properties'].get('name') or '') == 'Lake Nasser':
+                lakes.append(path_of(f['geometry'], 600, 0.4))
+    except Exception as e:
+        print('lakes skip', e)
     data = {
+        'lakes': [d for d in lakes if d],
         'w': round(W, 1), 'h': round(H, 1),
         'bounds': [round(BX0, 1), round(BYBOT, 1), round(BX1, 1), round(BYTOP, 1)],
         'lonlat': [LON0, LAT0, LON1, LAT1],
         'countries': out_countries,
-        'labels': sorted(labels, key=lambda x: -x['area']),
+        'labels': items,
+        'delta': delta_inset(DELTA_X, DELTA_Y, DELTA_W, DELTA_H, pal_geoms, feats),
         'nile': lines(nile, 400),
         'canal': lines(canal, 200),
     }
