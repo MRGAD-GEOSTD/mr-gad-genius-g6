@@ -394,7 +394,7 @@
 
   /* كل محطة على مكانها الحقيقي على خريطة الوطن العربي — تأتي من questions.js */
   const ST_POS = (G.stages || []).map(function (st) { return (st.place && st.place.length === 2) ? st.place : [45, 25]; });
-  const EXAM_POS = [44.5, 26.5];
+  const EXAM_POS = [21.2, 25.4];
 
   function ovl(a, b) { return !(a[2] <= b[0] || b[2] <= a[0] || a[3] <= b[1] || b[3] <= a[1]); }
   /* مواضع علامات المحطات: مسافة دنيا بين العلامات، ومفيش علامة تغطي اسم دولة أو ممر مايي */
@@ -403,7 +403,7 @@
     if (ST_LAYOUT) return ST_LAYOUT;
     const obst = [];
     (MD.labels || []).forEach(function (l) {
-      const w = l.t.length * 0.58 * l.size + 6, h = l.size * 1.5;
+      const w = l.t.length * 0.62 * l.size + 10, h = l.size * 1.7;
       obst.push([l.x - w / 2 - 2, l.y - h / 2 - 2, l.x + w / 2 + 2, l.y + h / 2 + 2]);
     });
     Object.keys(MAP_PINS).forEach(function (k) {
@@ -417,7 +417,7 @@
     const placed = [];
     ST_LAYOUT = pts.map(function (pl, idx) {
       const t = mdXY(pl[0], pl[1]);
-      const bw = idx === pts.length - 1 ? 62 : 46, bh = idx === pts.length - 1 ? 72 : 64;
+      const bw = idx === pts.length - 1 ? 58 : 40, bh = idx === pts.length - 1 ? 64 : 46;
       let best = null;
       for (let r = 0; r <= 190 && !best; r += 5) {
         const angs = r === 0 ? [0] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map(function (i) { return i * Math.PI / 8; });

@@ -260,7 +260,8 @@ def main():
         pts = [to_px(p[0], p[1]) for p in best]
         return (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)), ba
     PREF = {'QAT': (51.95, 26.0), 'BHR': (50.25, 26.15), 'KWT': (48.9, 28.95), 'LBN': (35.1, 34.35),
-            'DJI': (42.9, 11.55), 'ARE': (54.4, 23.9), 'COM': (43.6, -12.4)}
+            'DJI': (42.9, 11.55), 'ARE': (54.4, 23.9), 'COM': (43.6, -12.4),
+            'PAL': (33.95, 31.35)}
     items = []
     for nm, lo, la, sz in SEA:
         x, y = to_px(lo, la)
@@ -290,6 +291,8 @@ def main():
             if _a > _ba:
                 _ba, _best = _a, _pts
     pal_pt = (sum(p[0] for p in _best) / len(_best), sum(p[1] for p in _best) / len(_best))
+    if 'PAL' in PREF:
+        pal_pt = to_px(PREF['PAL'][0], PREF['PAL'][1])
     items.append({'t': 'فلسطين', 'ax': pal_pt[0], 'ay': pal_pt[1], 'size': 10, 'prio': 4200, 'kind': 'pal'})
     # عوائق ثابتة: دبابيس المضايق + قلب فلسطين + لوحة الدلتا
     obs = []
