@@ -396,15 +396,67 @@
   const ST_POS = (G.stages || []).map(function (st) { return (st.place && st.place.length === 2) ? st.place : [45, 25]; });
   const EXAM_POS = [44.5, 26.5];
 
-  function stationsSVG() {
+  function ovl(a, b) { return !(a[2] <= b[0] || b[2] <= a[0] || a[3] <= b[1] || b[3] <= a[1]); }
+  /* مواضع علامات المحطات: مسافة دنيا بين العلامات، ومفيش علامة تغطي اسم دولة أو ممر مايي */
+  let ST_LAYOUT = null;
+  function stationLayout() {
+    if (ST_LAYOUT) return ST_LAYOUT;
+    const obst = [];
+    (MD.labels || []).forEach(function (l) {
+      const w = l.t.length * 0.58 * l.size + 6, h = l.size * 1.5;
+      obst.push([l.x - w / 2 - 2, l.y - h / 2 - 2, l.x + w / 2 + 2, l.y + h / 2 + 2]);
+    });
+    Object.keys(MAP_PINS).forEach(function (k) {
+      const p = mdXY(MAP_PINS[k][0], MAP_PINS[k][1]);
+      obst.push([p[0] - 17, p[1] - 17, p[0] + 17, p[1] + 30]);
+    });
+    const hx = mdXY(35.0, 32.15);
+    obst.push([hx[0] - 12, hx[1] - 12, hx[0] + 12, hx[1] + 12]);
+    if (MD.delta) obst.push([MD.delta.x - 4, MD.delta.y - 4, MD.delta.x + MD.delta.w + 4, MD.delta.y + MD.delta.h + 20]);
     const pts = ST_POS.concat([EXAM_POS]);
-    const line = a => a.map((p, i) => (i ? 'L' : 'M') + p[0] + ' ' + p[1]).join(' ');
-    let out = '<path d="' + line(pts) + '" fill="none" stroke="#cbb894" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1 13"/>';
+    const placed = [];
+    ST_LAYOUT = pts.map(function (pl, idx) {
+      const t = mdXY(pl[0], pl[1]);
+      const bw = idx === pts.length - 1 ? 62 : 46, bh = idx === pts.length - 1 ? 72 : 64;
+      let best = null;
+      for (let r = 0; r <= 190 && !best; r += 5) {
+        const angs = r === 0 ? [0] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map(function (i) { return i * Math.PI / 8; });
+        for (let k = 0; k < angs.length; k++) {
+          const ang = angs[k];
+          const x = t[0] + r * Math.cos(ang), y = t[1] + r * Math.sin(ang) * 0.85;
+          const b = [x - bw / 2, y - 20, x + bw / 2, y + bh - 20];
+          if (b[0] < 5 || b[1] < 5 || b[2] > MD.w - 5 || b[3] > MD.h - 5) continue;
+          let bad = false;
+          for (let i = 0; i < placed.length && !bad; i++) if (ovl(b, placed[i])) bad = true;
+          for (let i = 0; i < obst.length && !bad; i++) if (ovl(b, obst[i])) bad = true;
+          if (!bad) best = { x: x, y: y, b: b };
+        }
+      }
+      if (!best) best = { x: t[0], y: t[1], b: [t[0] - bw / 2, t[1] - 20, t[0] + bw / 2, t[1] + bh - 20] };
+      placed.push(best.b);
+      return { x: best.x, y: best.y, tx: t[0], ty: t[1] };
+    });
+    return ST_LAYOUT;
+  }
+
+  function stationsSVG() {
+    const L = stationLayout();
+    const pts = L;
+    const line = a => a.map((p, i) => (i ? 'L' : 'M') + p.tx.toFixed(1) + ' ' + p.ty.toFixed(1)).join(' ');
+    let leads = '';
+    L.forEach(function (q) {
+      if (Math.hypot(q.x - q.tx, q.y - q.ty) > 7) {
+        leads += '<line x1="' + q.x.toFixed(1) + '" y1="' + q.y.toFixed(1) + '" x2="' + q.tx.toFixed(1) + '" y2="' + q.ty.toFixed(1) +
+          '" stroke="#8a7a52" stroke-width="1.2" stroke-dasharray="3 3" opacity=".9"/>' +
+          '<circle cx="' + q.tx.toFixed(1) + '" cy="' + q.ty.toFixed(1) + '" r="2.3" fill="#8a7a52"/>';
+      }
+    });
+    let out = leads + '<path d="' + line(pts) + '" fill="none" stroke="#c3ae83" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 6" opacity=".9"/>';
     const donePts = pts.slice(0, Math.min(doneCount() + 1, pts.length));
-    if (donePts.length > 1) out += '<path d="' + line(donePts) + '" fill="none" stroke="#2E7D32" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity=".8"/>';
+    if (donePts.length > 1) out += '<path d="' + line(donePts) + '" fill="none" stroke="#2E7D32" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>';
 
     G.stages.forEach(function (st, i) {
-      const p = mdXY(ST_POS[i][0], ST_POS[i][1]), rec = S.stages[i], unlocked = stageUnlocked(i);
+      const q = L[i], p = [q.x, q.y], rec = S.stages[i], unlocked = stageUnlocked(i);
       const isDone = !!(rec && rec.done), isNext = !rec && unlocked;
       const cls = 'st' + (isDone ? ' st-done' : '') + (isNext ? ' st-next' : '') + (unlocked ? '' : ' st-lock');
       const fill = isDone ? '#2E7D32' : (isNext ? '#F2C94C' : (unlocked ? '#ffffff' : '#e9e4d6'));
@@ -425,7 +477,7 @@
 
     const ex = S.exam, exOk = examUnlocked();
     const exCls = 'st st-exam' + (ex ? ' st-done' : '') + (exOk && !ex ? ' st-next' : '') + (exOk ? '' : ' st-lock');
-    const exP = mdXY(EXAM_POS[0], EXAM_POS[1]);
+    const exQ = L[L.length - 1], exP = [exQ.x, exQ.y];
     out += '<g class="' + exCls + '" data-i="exam" transform="translate(' + exP[0].toFixed(1) + ',' + exP[1].toFixed(1) + ')" role="button" tabindex="0" aria-label="الامتحان الشامل">' +
       '<rect x="-54" y="-26" width="108" height="80" fill="rgba(0,0,0,0)"/>' +
       '<circle r="21" fill="' + (ex ? '#2E7D32' : (exOk ? '#F2C94C' : '#e9e4d6')) + '" stroke="' + (ex ? '#1e5b22' : '#b8860b') + '" stroke-width="3"/>' +
