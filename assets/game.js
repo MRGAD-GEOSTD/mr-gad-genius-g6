@@ -490,6 +490,12 @@
   function renderMap() {
     const wrap = $('#map-canvas');
     wrap.innerHTML = '<div class="map-scroll"><div class="map-inner">' + arabMapSVG(null, stationsSVG(), false) + '</div></div>';
+    const oldKey = document.querySelector('.map-key'); if (oldKey) oldKey.remove();
+    const key = document.createElement('div');
+    key.className = 'map-key';
+    key.innerHTML = '<span><b>' + ar(1) + '</b> مضيق هرمز</span><span><b>' + ar(2) + '</b> مضيق باب المندب</span>' +
+      '<span><b>' + ar(3) + '</b> مضيق جبل طارق</span><span><b>' + ar(4) + '</b> قناة السويس</span>';
+    wrap.parentNode.insertBefore(key, wrap.nextSibling);
 
     try {
       const nx = wrap.querySelector('.st-next') || wrap.querySelector('.st');
