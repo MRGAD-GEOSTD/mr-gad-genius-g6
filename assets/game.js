@@ -452,9 +452,7 @@
           '<circle cx="' + q.tx.toFixed(1) + '" cy="' + q.ty.toFixed(1) + '" r="2.3" fill="#8a7a52"/>';
       }
     });
-    let out = leads + '<path d="' + line(pts) + '" fill="none" stroke="#c3ae83" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 6" opacity=".6"/>';
-    const donePts = pts.slice(0, Math.min(doneCount() + 1, pts.length));
-    if (donePts.length > 1) out += '<path d="' + line(donePts) + '" fill="none" stroke="#2E7D32" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" opacity=".5"/>';
+    let out = leads;   /* مفيش خط سير مرسوم: كل علامة متوصلة بمكانها بخط منقط رفيع بس */
 
     G.stages.forEach(function (st, i) {
       const q = L[i], p = [q.x, q.y], rec = S.stages[i], unlocked = stageUnlocked(i);
@@ -810,7 +808,7 @@
         return (on ? '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="20" fill="rgba(212,172,13,.35)"><animate attributeName="r" values="15;23;15" dur="1.7s" repeatCount="indefinite"/></circle>' : '') +
           '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="11" fill="' + (on ? '#D4AC0D' : '#ffffff') + '" stroke="#12364f" stroke-width="2.2"/>' +
           '<text x="' + p[0].toFixed(1) + '" y="' + (p[1] + 4).toFixed(1) + '" text-anchor="middle" font-size="11.5" font-weight="800" fill="' + (on ? '#3b2f00' : '#12364f') + '" font-family="Cairo,sans-serif">' + ar(i + 1) + '</text>' +
-          '<text x="' + p[0].toFixed(1) + '" y="' + (p[1] + 24).toFixed(1) + '" text-anchor="middle" font-size="9.6" font-weight="800" fill="#12364f" stroke="#ffffff" stroke-width="2.6" paint-order="stroke" stroke-linejoin="round" font-family="Cairo,sans-serif">' + name.replace('مضيق ', '') + '</text>';
+          '<text x="' + p[0].toFixed(1) + '" y="' + (p[1] + 29).toFixed(1) + '" text-anchor="middle" font-size="9.6" font-weight="800" fill="#12364f" stroke="#ffffff" stroke-width="2.6" paint-order="stroke" stroke-linejoin="round" font-family="Cairo,sans-serif">' + name.replace('مضيق ', '') + '</text>';
       }).join('');
     }
     return s + (extra || '') + '</svg>';
