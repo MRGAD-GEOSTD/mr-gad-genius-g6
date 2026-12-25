@@ -439,6 +439,10 @@
     const wrap = $('#map-canvas');
     wrap.innerHTML = '<div class="map-scroll"><div class="map-inner">' + arabMapSVG(null, stationsSVG(), false) + '</div></div>';
 
+    try {
+      const nx = wrap.querySelector('.st-next') || wrap.querySelector('.st');
+      if (nx) nx.scrollIntoView({ block: 'nearest', inline: 'center' });
+    } catch (e) {}
     $$('#map-canvas .st').forEach(function (n) {
       const go = function () {
         if (n.dataset.i === 'exam') {
@@ -684,12 +688,12 @@
   const MAP_ORDER = ['مضيق هرمز', 'مضيق باب المندب', 'مضيق جبل طارق', 'قناة السويس'];
   /* تسميات مضبوطة يدويًا للدول الصغيرة */
   const LABEL_FIX = {
-    LBN: [35.0, 34.8, 10], PAL: [34.9, 31.1, 10.5], JOR: [37.2, 30.6, 10.5], SYR: [39.4, 35.3, 11],
-    KWT: [46.5, 30.1, 9.5], QAT: [51.6, 24.4, 9.5], BHR: [51.1, 27.1, 9.5], ARE: [55.1, 23.2, 10.5],
-    DJI: [42.2, 12.3, 9], EGY: [29.2, 26.6, 12], SDN: [29.6, 15.3, 11.5], IRQ: [43.6, 33.2, 11.5],
-    OMN: [56.2, 21.6, 11], SAU: [44.6, 23.4, 13], DZA: [2.8, 28.4, 13], LBY: [17.6, 27.4, 12.5],
-    MAR: [-6.4, 31.6, 11.5], TUN: [9.5, 34.1, 10], MRT: [-10.4, 19.6, 10.5], SOM: [46.4, 6.4, 11],
-    COM: [43.3, -11.6, 9], YEM: [46.6, 15.5, 11]
+    LBN: [34.9, 34.85, 9.5], PAL: [35.0, 30.9, 9.5], JOR: [37.8, 30.9, 9.5], SYR: [39.8, 35.3, 10],
+    KWT: [46.1, 30.35, 9], QAT: [51.8, 24.2, 9], BHR: [51.3, 27.2, 9], ARE: [55.3, 22.9, 10],
+    DJI: [42.1, 12.2, 8.5], EGY: [28.5, 26.8, 11], SDN: [29.4, 15.2, 10.5], IRQ: [43.3, 33.3, 10.5],
+    OMN: [56.5, 21.3, 10], SAU: [44.6, 23.2, 12], DZA: [2.8, 28.4, 12], LBY: [17.6, 27.4, 11.5],
+    MAR: [-6.4, 31.6, 10.5], TUN: [9.5, 34.1, 9.5], MRT: [-10.4, 19.6, 10], SOM: [46.4, 6.4, 10.5],
+    COM: [43.3, -11.6, 8.5], YEM: [46.8, 15.4, 10]
   };
   const HEART_D = 'M12 21s-7.2-4.7-9.5-9.2C.7 8.2 2.4 4.6 5.9 4.6c2.1 0 3.4 1.1 4.1 2.3.7-1.2 2-2.3 4.1-2.3 3.5 0 5.2 3.6 3.4 7.2C15.2 16.3 12 21 12 21z';
 
@@ -705,7 +709,7 @@
     MD.labels.forEach(function (l) {
       if (!l.arab) return;
       const fx = LABEL_FIX[l.id];
-      out += mapText(fx ? fx[0] : l.lon, fx ? fx[1] : l.lat, l.name, fx ? fx[2] : 12, '#12364f');
+      out += mapText(fx ? fx[0] : l.lon, fx ? fx[1] : l.lat, l.name, fx ? fx[2] : 10.5, '#12364f');
     });
     [['تركيا', 33.2, 38.4], ['إيران', 54.6, 32.4], ['إثيوبيا', 39.4, 8.6]].forEach(function (n) {
       out += mapText(n[1], n[2], n[0], 9.5, '#8b959b');

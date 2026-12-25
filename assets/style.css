@@ -416,7 +416,7 @@ svg.ico{width:100%; height:100%; display:block}
 
 /* ===== خريطة الوطن العربي — تمرير أفقي على الموبايل ===== */
 .map-scroll{overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch; border-radius:16px; border:2px solid #e2d3ae; background:#cfe9f4}
-.map-inner{min-width:880px}
+.map-inner{min-width:760px}
 .map-inner svg{display:block; width:100%; height:auto}
 .map-lbl{paint-order:stroke; stroke:#fffdf6; stroke-width:2.6px; stroke-linejoin:round}
 .map-scroll::-webkit-scrollbar{height:8px}
@@ -443,3 +443,9 @@ svg.ico{width:100%; height:100%; display:block}
 
 /* نجمة نصية بدل الإيموجي (بيطلع مربع فاضي على بعض الأجهزة) */
 .star-glyph{color:#D4AC0D; font-weight:900}
+
+/* تخفيف زحمة الخريطة على الموبايل */
+#map-canvas .map-inner .st .st-lbl{display:none}
+#map-canvas .map-inner .st.st-next .st-lbl{display:block}
+#map-sub{font-size:.82rem; line-height:1.55; margin:2px 0 8px; padding:0 10px}
+.map-legend{margin:0 0 10px}
