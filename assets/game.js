@@ -28,6 +28,13 @@
   }
   function save() { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} }
   load();
+  /* إصلاح أي نتيجة امتحان محفوظة بعدد أسئلة غلط (كانت بتحصل بعد مراجعة الغلطات) */
+  if (S.exam && S.exam.total !== G.exam.length) {
+    S.exam.total = G.exam.length;
+    if (typeof S.exam.score === 'number' && S.exam.score > S.exam.total) S.exam.score = S.exam.total;
+    if (typeof S.exam.best === 'number' && S.exam.best > S.exam.total) S.exam.best = S.exam.total;
+    save();
+  }
 
   /* ---------- أدوات ---------- */
   const ar = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
@@ -943,7 +950,11 @@
   });
   $('#btn-next') && $('#btn-next').addEventListener('click', () => {
     sfx.tap(); R.n++;
-    if (R.n >= R.list.length) { R.mode === 'exam' ? finishExam() : finishStage(); return; }
+    if (R.n >= R.list.length) {
+      /* مراجعة الغلطات مش امتحان جديد — مفيش نتيجة جديدة تتحسب */
+      if (R.review) { if (R.mode === 'exam') { show('screen-exam'); } else { renderMap(); show('screen-map'); } return; }
+      R.mode === 'exam' ? finishExam() : finishStage(); return;
+    }
     renderQuestion();
   });
   $('#btn-quit') && $('#btn-quit').addEventListener('click', () => {
@@ -1025,6 +1036,7 @@
       const qs = list.slice();
       if (!qs.length) return;
       R = { mode: mode, idx: idx, list: qs, n: 0, attempts: 0, points: 0, firstTry: 0, correct: 0, wrong: [] };
+      R.review = true;
       if (mode === 'exam') { $('#stage-kicker').textContent = 'مراجعة'; $('#stage-title').textContent = 'الأسئلة اللي غلطت فيها'; }
       show('screen-stage');
       renderQuestion();
@@ -1138,7 +1150,8 @@
     /* النص */
     const exRaw = S.exam || { score: 0, total: G.exam.length, grade: '—' };
   const bestScore = Math.max(exRaw.score || 0, exRaw.best || 0);
-  const ex = { score: bestScore, total: exRaw.total || G.exam.length, grade: exRaw.grade || '—' };
+  const exTotal = G.exam.length;   /* عدد أسئلة الامتحان الشامل الحقيقي — مش القيمة القديمة المحفوظة */
+  const ex = { score: Math.min(bestScore, exTotal), total: exTotal, grade: exRaw.grade || '—' };
     ctx.fillStyle = '#2b3d4a'; ctx.font = '600 28px Cairo, sans-serif';
     ctx.fillText('لإتمامه ' + ar(TOTAL_STAGES) + ' مرحلة من مراحل مراجعة منهج الدراسات الاجتماعية بنجاح،', W / 2, 584);
     ctx.fillText('وحصوله على ' + ar(totalStars()) + ' نجمة من ' + ar(MAX_STARS) + ' نجمة،', W / 2, 628);
@@ -1148,7 +1161,7 @@
     ctx.fillStyle = '#8a6b00'; ctx.font = '700 25px Cairo, sans-serif';
     ctx.fillText('نجوم المراحل', W / 2, 718);
     /* الشبكة بتتولّد من MAX_STARS نفسه — مفيش ولا خانة زيادة، والصفوف بتترص من اليمين للشمال */
-    const stars = totalStars(), perRow = 14, gap = 44, r = 12;
+    const stars = Math.max(0, Math.min(totalStars(), MAX_STARS)), perRow = 14, gap = 44, r = 12;
     const rows = Math.ceil(MAX_STARS / perRow);
     for (let row = 0; row < rows; row++) {
       const inRow = Math.min(perRow, MAX_STARS - row * perRow);
@@ -1202,7 +1215,8 @@
   function certMessage() {
     const exRaw = S.exam || { score: 0, total: G.exam.length, grade: '—' };
   const bestScore = Math.max(exRaw.score || 0, exRaw.best || 0);
-  const ex = { score: bestScore, total: exRaw.total || G.exam.length, grade: exRaw.grade || '—' };
+  const exTotal = G.exam.length;   /* عدد أسئلة الامتحان الشامل الحقيقي — مش القيمة القديمة المحفوظة */
+  const ex = { score: Math.min(bestScore, exTotal), total: exTotal, grade: exRaw.grade || '—' };
     return 'السلام عليكم مستر جاد \nأنا ' + S.name + ' من ' + CFG.gradeFull + '.\n' +
       'خلصت لعبة «عباقرة الدراسات» \n' +
       'النجوم: ' + totalStars() + ' من ' + MAX_STARS + '\n' +
